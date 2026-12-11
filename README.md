@@ -24,3 +24,17 @@ cp .env.example .env
 python manage.py migrate
 python manage.py seed_data
 python manage.py runserver
+```
+
+### 2. Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 3. Run Tests
+```bash
+cd backend
+pytest
+```
