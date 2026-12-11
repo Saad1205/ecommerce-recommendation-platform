@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend (React / Vite)
+node_modules/
+frontend/dist/
+frontend/.env
+.DS_Store
+
+# Local Database & VS Code
+db.sqlite3
+.vscode/
