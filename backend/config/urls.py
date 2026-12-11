@@ -14,9 +14,48 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
 from django.urls import path
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from store.views import (
+    RegisterView,
+    CategoryListView,
+    ProductListView,
+    ProductDetailView,
+    CartView,
+    AddToCartView,
+    RemoveCartItemView,
+    CheckoutView,
+    OrderListView,
+)
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("admin/", admin.site.urls),
+    # Authentication (Register & JWT Login)
+    path("api/auth/register/", RegisterView.as_view(), name="register"),
+    path("api/auth/login/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    # Catalog
+    path("api/categories/", CategoryListView.as_view(), name="category-list"),
+    path("api/products/", ProductListView.as_view(), name="product-list"),
+    path("api/products/<int:pk>/", ProductDetailView.as_view(), name="product-detail"),
+    # Cart & Checkout
+    path("api/cart/", CartView.as_view(), name="cart-detail"),
+    path("api/cart/add/", AddToCartView.as_view(), name="cart-add"),
+    path(
+        "api/cart/remove/<int:item_id>/",
+        RemoveCartItemView.as_view(),
+        name="cart-remove",
+    ),
+    path("api/checkout/", CheckoutView.as_view(), name="checkout"),
+    path("api/orders/", OrderListView.as_view(), name="order-list"),
+    # Swagger / OpenAPI Documentation
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path(
+        "api/docs/",
+        SpectacularSwaggerView.as_view(url_name="schema"),
+        name="swagger-ui",
+    ),
 ]
