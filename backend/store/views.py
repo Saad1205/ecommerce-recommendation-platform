@@ -193,3 +193,18 @@ class RecommendationListView(APIView):
         recommendations = get_recommendations_for_user(request.user, limit=5)
         serializer = ProductSerializer(recommendations, many=True)
         return Response(serializer.data)
+
+
+class ProductDetailView(generics.RetrieveAPIView):
+    queryset = Product.objects.select_related("category").all()
+    serializer_class = ProductSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if request.user.is_authenticated:
+            UserInteraction.objects.create(
+                user=request.user, product=instance, interaction_type="VIEW"
+            )
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
