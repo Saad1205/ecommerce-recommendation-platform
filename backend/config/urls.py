@@ -29,6 +29,7 @@ from store.views import (
     RemoveCartItemView,
     CheckoutView,
     OrderListView,
+    RecommendationListView,
 )
 
 urlpatterns = [
@@ -50,6 +51,10 @@ urlpatterns = [
         name="cart-remove",
     ),
     path("api/checkout/", CheckoutView.as_view(), name="checkout"),
+    # AI Recommendations
+    path(
+        "api/recommendations/", RecommendationListView.as_view(), name="recommendations"
+    ),
     path("api/orders/", OrderListView.as_view(), name="order-list"),
     # Swagger / OpenAPI Documentation
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .services.recommender import get_recommendations_for_user
 
 from .models import (
     Category,
@@ -182,3 +183,13 @@ class OrderListView(generics.ListAPIView):
             .prefetch_related("items__product")
             .order_by("-created_at")
         )
+
+
+class RecommendationListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = ProductSerializer
+
+    def get(self, request):
+        recommendations = get_recommendations_for_user(request.user, limit=5)
+        serializer = ProductSerializer(recommendations, many=True)
+        return Response(serializer.data)
