@@ -7,6 +7,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import HomePage from "./pages/HomePage";
 import ProductsPage from "./pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
+import CartPage from "./pages/CartPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -94,10 +95,7 @@ function App() {
             element={
               <ProtectedRoute>
 
-                <PagePlaceholder
-                  title="Your Cart"
-                  description="Shopping cart coming in Part 9."
-                />
+                <CartPage />
 
               </ProtectedRoute>
             }

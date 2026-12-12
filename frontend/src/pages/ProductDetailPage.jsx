@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import {
-  addToCart,
   getProductById,
   getSimilarProducts
 } from "../api/store";
 import { useAuth } from "../context/authContext";
+import { useCart } from "../context/cartContext";
 import ProductCard from "../components/ProductCard";
 
 
@@ -17,6 +17,7 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
+  const { addItem } = useCart();
 
   const [product, setProduct] = useState(null);
   const [similarProducts, setSimilarProducts] = useState([]);
@@ -28,7 +29,7 @@ const ProductDetailPage = () => {
   const [cartMessage, setCartMessage] = useState("");
 
 
-  // Load product details (also logs a VIEW interaction on the backend) and similar products
+  // Loading product details (also logs a VIEW interaction on the backend) and similar products
 
   useEffect(() => {
 
@@ -85,7 +86,7 @@ const ProductDetailPage = () => {
 
     try {
 
-      await addToCart(product.id, quantity);
+      await addItem(product.id, quantity);
       setCartMessage("Added to your cart!");
 
     } catch (err) {

@@ -2,11 +2,13 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/authContext";
+import { useCart } from "../context/cartContext";
 
 
 const Navbar = () => {
 
   const { user, isAuthenticated, logout } = useAuth();
+  const { cartCount } = useCart();
   const navigate = useNavigate();
 
 
@@ -62,6 +64,9 @@ const Navbar = () => {
                 }
               >
                 Cart
+                {cartCount > 0 && (
+                  <span className="cart-badge">{cartCount}</span>
+                )}
               </NavLink>
 
 
