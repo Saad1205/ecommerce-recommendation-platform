@@ -7,25 +7,13 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import HomePage from "./pages/HomePage";
 import ProductsPage from "./pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import OrdersPage from "./pages/OrdersPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
 import "./App.css";
-
-
-// Page Placeholder
-
-const PagePlaceholder = ({ title, description }) => (
-
-  <section className="page-placeholder">
-
-    <h1>{title}</h1>
-
-    <p>{description}</p>
-
-  </section>
-
-);
 
 
 // Not Found Page
@@ -94,10 +82,7 @@ function App() {
             element={
               <ProtectedRoute>
 
-                <PagePlaceholder
-                  title="Your Cart"
-                  description="Shopping cart coming in Part 9."
-                />
+                <CartPage />
 
               </ProtectedRoute>
             }
@@ -109,10 +94,7 @@ function App() {
             element={
               <ProtectedRoute>
 
-                <PagePlaceholder
-                  title="Checkout"
-                  description="Checkout & coupons coming in Part 10."
-                />
+                <CheckoutPage />
 
               </ProtectedRoute>
             }
@@ -124,10 +106,7 @@ function App() {
             element={
               <ProtectedRoute>
 
-                <PagePlaceholder
-                  title="Order History"
-                  description="Past orders coming in Part 11."
-                />
+                <OrdersPage />
 
               </ProtectedRoute>
             }
