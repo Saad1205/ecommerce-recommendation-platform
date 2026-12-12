@@ -1,5 +1,6 @@
 import math
 from collections import defaultdict
+from django.core.cache import cache
 from store.models import Product, UserInteraction
 
 INTERACTION_WEIGHTS = {
@@ -18,13 +19,8 @@ def compute_cosine_similarity(vec_a, vec_b):
     if dot_product == 0.0:
         return 0.0
 
-    mag_a = 0.0
-    for val in vec_a.values():
-        mag_a += val * val
-
-    mag_b = 0.0
-    for val in vec_b.values():
-        mag_b += val * val
+    mag_a = sum(val * val for val in vec_a.values())
+    mag_b = sum(val * val for val in vec_b.values())
 
     denominator = math.sqrt(mag_a) * math.sqrt(mag_b)
     if denominator == 0.0:
@@ -34,6 +30,17 @@ def compute_cosine_similarity(vec_a, vec_b):
 
 
 def get_recommendations_for_user(user, limit=5):
+    # 1. Check cache first
+    cache_key = f"user_recs_{user.id}_{limit}"
+    cached_ids = cache.get(cache_key)
+    if cached_ids is not None:
+        products_by_id = (
+            Product.objects.select_related("category")
+            .filter(id__in=cached_ids, stock__gt=0)
+            .in_bulk()
+        )
+        return [products_by_id[pid] for pid in cached_ids if pid in products_by_id]
+
     interactions = UserInteraction.objects.all()
 
     # Build product -> {user_id: total_weight} matrix
@@ -48,11 +55,13 @@ def get_recommendations_for_user(user, limit=5):
 
     # Cold-start fallback: if user has no history yet, return top in-stock products
     if not user_interacted_products:
-        return (
+        result = list(
             Product.objects.select_related("category")
             .filter(stock__gt=0)
             .order_by("-created_at")[:limit]
         )
+        cache.set(cache_key, [p.id for p in result], timeout=300)
+        return result
 
     # Score candidate products using cosine similarity against user's interacted products
     candidate_scores = defaultdict(float)
@@ -71,35 +80,44 @@ def get_recommendations_for_user(user, limit=5):
     sorted_candidates = sorted(
         candidate_scores.items(), key=lambda item: item[1], reverse=True
     )
-
-    recommended_ids = []
-    for product_id, _ in sorted_candidates[:limit]:
-        recommended_ids.append(product_id)
+    recommended_ids = [product_id for product_id, _ in sorted_candidates[:limit]]
 
     if recommended_ids:
         products_by_id = Product.objects.select_related("category").in_bulk(
             recommended_ids
         )
-        ordered_products = []
-        for pid in recommended_ids:
-            if pid in products_by_id and products_by_id[pid].stock > 0:
-                ordered_products.append(products_by_id[pid])
+        ordered_products = [
+            products_by_id[pid]
+            for pid in recommended_ids
+            if pid in products_by_id and products_by_id[pid].stock > 0
+        ]
         if ordered_products:
+            # 2. Save to cache for 5 minutes (300 seconds)
+            cache.set(cache_key, [p.id for p in ordered_products], timeout=300)
             return ordered_products
 
     # Fallback if no similar products were found
-    return (
+    result = list(
         Product.objects.select_related("category")
         .filter(stock__gt=0)
         .exclude(id__in=user_interacted_products)
         .order_by("-created_at")[:limit]
     )
+    cache.set(cache_key, [p.id for p in result], timeout=300)
+    return result
 
 
 def get_similar_products(product_id, limit=4):
-    import math
-    from collections import defaultdict
-    from store.models import Product, UserInteraction
+    # 1. Check cache first
+    cache_key = f"similar_products_{product_id}_{limit}"
+    cached_ids = cache.get(cache_key)
+    if cached_ids is not None:
+        products_by_id = (
+            Product.objects.select_related("category")
+            .filter(id__in=cached_ids, stock__gt=0)
+            .in_bulk()
+        )
+        return [products_by_id[pid] for pid in cached_ids if pid in products_by_id]
 
     weights = {"VIEW": 1, "CART": 3, "PURCHASE": 5}
     item_vectors = defaultdict(lambda: defaultdict(int))
@@ -113,10 +131,14 @@ def get_similar_products(product_id, limit=4):
         # Fallback: return other in-stock products from the same category
         target = Product.objects.filter(id=product_id).first()
         if not target:
-            return Product.objects.none()
-        return Product.objects.filter(category=target.category, stock__gt=0).exclude(
-            id=product_id
-        )[:limit]
+            return []
+        result = list(
+            Product.objects.select_related("category")
+            .filter(category=target.category, stock__gt=0)
+            .exclude(id=product_id)[:limit]
+        )
+        cache.set(cache_key, [p.id for p in result], timeout=300)
+        return result
 
     target_mag = math.sqrt(sum(v * v for v in target_vec.values()))
     similarities = []
@@ -134,5 +156,13 @@ def get_similar_products(product_id, limit=4):
     similarities.sort(reverse=True)
     top_ids = [pid for _, pid in similarities[:limit]]
 
-    products_by_id = Product.objects.filter(id__in=top_ids, stock__gt=0).in_bulk()
-    return [products_by_id[pid] for pid in top_ids if pid in products_by_id]
+    products_by_id = (
+        Product.objects.select_related("category")
+        .filter(id__in=top_ids, stock__gt=0)
+        .in_bulk()
+    )
+    result = [products_by_id[pid] for pid in top_ids if pid in products_by_id]
+
+    # 2. Save to cache for 5 minutes (300 seconds)
+    cache.set(cache_key, [p.id for p in result], timeout=300)
+    return result

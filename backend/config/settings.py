@@ -170,7 +170,12 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "REST API with atomic checkout and cosine-similarity recommendations.",
     "VERSION": "1.0.0",
 }
-
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "ecommerce-recommender-cache",
+    }
+}
 # Production Security Settings (automatically active when DEBUG=False)
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
