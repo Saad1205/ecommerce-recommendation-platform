@@ -35,6 +35,29 @@ export const getProducts = async (params = {}) => {
 };
 
 
+export const getProductsPage = async (params = {}) => {
+
+  const { data } = await apiClient.get("/products/", { params });
+
+  if (Array.isArray(data)) {
+    return {
+      results: data,
+      count: data.length,
+      next: null,
+      previous: null
+    };
+  }
+
+  return {
+    results: data.results || [],
+    count: data.count || 0,
+    next: data.next || null,
+    previous: data.previous || null
+  };
+
+};
+
+
 export const getProductById = async (id) => {
 
   const { data } = await apiClient.get(`/products/${id}/`);

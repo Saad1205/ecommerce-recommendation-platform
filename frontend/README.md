@@ -1,16 +1,45 @@
-# React + Vite
+# ShopSmart — Frontend (React + Vite)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React frontend for the **E-Commerce Recommendation Platform**, connected to the Django REST Framework backend.
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 18+ and npm
+- Django backend running locally on `http://127.0.0.1:8000`
 
-## React Compiler
+## Quick Start
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Navigate to the frontend directory and install dependencies:
+   ```powershell
+   cd frontend
+   npm install
+   ```
 
-## Expanding the ESLint configuration
+2. Create your `.env` file from the example:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Default value:
+   ```env
+   VITE_API_BASE_URL=http://127.0.0.1:8000/api
+   ```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+3. Start the development server:
+   ```powershell
+   npm run dev
+   ```
+   Open `http://localhost:5173` in your browser.
+
+## Available Scripts
+
+- `npm run dev` — Start Vite development server
+- `npm run lint` — Run ESLint checks
+- `npm run build` — Create production build in `dist/`
+- `npm run preview` — Preview production build locally
+
+## Project Structure
+
+- `src/api/` — Axios client with JWT refresh (`client.js`) and API helpers (`auth.js`, `store.js`)
+- `src/context/` — Global React Context providers for Authentication and Cart
+- `src/components/` — Reusable UI (`Navbar`, `Footer`, `Layout`, `ProductCard`, `ProtectedRoute`, `RecommendationsSection`)
+- `src/pages/` — Application pages (`HomePage`, `ProductsPage`, `ProductDetailPage`, `CartPage`, `CheckoutPage`, `OrdersPage`, `LoginPage`, `RegisterPage`)

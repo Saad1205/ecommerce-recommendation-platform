@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { getCategories, getProducts } from "../api/store";
+import { getCategories, getProductsPage } from "../api/store";
 import ProductCard from "../components/ProductCard";
 
 
@@ -13,30 +13,52 @@ const ProductsPage = () => {
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
+  const [hasPrevious, setHasPrevious] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("default");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
 
-  // Load all categories and products from the backend
+  // Load categories once when the page opens
 
   useEffect(() => {
 
-    const loadCatalog = async () => {
+    const loadCategories = async () => {
+
+      try {
+        const categoryData = await getCategories();
+        setCategories(categoryData);
+      } catch {
+        setCategories([]);
+      }
+
+    };
+
+    loadCategories();
+
+  }, []);
+
+
+  // Load the current page of products from the backend
+
+  useEffect(() => {
+
+    const loadProducts = async () => {
 
       setLoading(true);
       setError("");
 
       try {
 
-        const [categoryData, productData] = await Promise.all([
-          getCategories(),
-          getProducts()
-        ]);
+        const data = await getProductsPage({ page });
 
-        setCategories(categoryData);
-        setProducts(productData);
+        setProducts(data.results);
+        setHasNext(Boolean(data.next));
+        setHasPrevious(Boolean(data.previous));
 
       } catch {
 
@@ -51,9 +73,9 @@ const ProductsPage = () => {
     };
 
 
-    loadCatalog();
+    loadProducts();
 
-  }, []);
+  }, [page]);
 
 
   // Update the URL query parameter when a category button is clicked
@@ -236,18 +258,55 @@ const ProductsPage = () => {
 
         </div>
       ) : (
-        <div className="product-grid">
+        <>
 
-          {sortedProducts.map((product) => (
+          <div className="product-grid">
 
-            <ProductCard
-              key={product.id}
-              product={product}
-            />
+            {sortedProducts.map((product) => (
 
-          ))}
+              <ProductCard
+                key={product.id}
+                product={product}
+              />
 
-        </div>
+            ))}
+
+          </div>
+
+
+          {/* Pagination Controls */}
+
+          {(hasPrevious || hasNext) && (
+            <div className="pagination-bar">
+
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={!hasPrevious}
+                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+              >
+                &larr; Previous
+              </button>
+
+
+              <span className="pagination-label">
+                Page {page}
+              </span>
+
+
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={!hasNext}
+                onClick={() => setPage((prev) => prev + 1)}
+              >
+                Next &rarr;
+              </button>
+
+            </div>
+          )}
+
+        </>
       )}
 
     </section>

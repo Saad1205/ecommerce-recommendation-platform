@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { getCategories, getProducts } from "../api/store";
 import { useAuth } from "../context/authContext";
 import ProductCard from "../components/ProductCard";
+import RecommendationsSection from "../components/RecommendationsSection";
 
 
 const HomePage = () => {
@@ -103,6 +104,11 @@ const HomePage = () => {
         </div>
 
       </section>
+
+
+      {/* Personalized AI Recommendations */}
+
+      <RecommendationsSection title="Recommended for You" />
 
 
       {/* Error State */}

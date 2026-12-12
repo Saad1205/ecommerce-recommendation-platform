@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useCart } from "../context/cartContext";
+import RecommendationsSection from "../components/RecommendationsSection";
 
 
 const CartPage = () => {
@@ -175,6 +176,11 @@ const CartPage = () => {
 
         </div>
       )}
+
+
+      {/* Personalized AI Recommendations */}
+
+      <RecommendationsSection title="You Might Also Like" />
 
     </section>
 
