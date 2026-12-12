@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from .models import Category, Product, Cart, CartItem, Order, OrderItem
+from .models import Category, Product, Cart, CartItem, Order, OrderItem, Review
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
@@ -114,3 +114,12 @@ def get_total_price(self, obj) -> float:
     for item in obj.items.all():
         total += item.product.price * item.quantity
     return total
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ["id", "username", "rating", "comment", "created_at"]
+        read_only_fields = ["id", "username", "created_at"]

@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from django_filters import rest_framework as filters
 
@@ -21,6 +22,7 @@ from .models import (
     Order,
     OrderItem,
     UserInteraction,
+    Review,
 )
 from .serializers import (
     UserRegistrationSerializer,
@@ -30,6 +32,7 @@ from .serializers import (
     OrderSerializer,
     AddToCartSerializer,
     CheckoutSerializer,
+    ReviewSerializer,
 )
 
 
@@ -239,3 +242,19 @@ class ProductDetailView(generics.RetrieveAPIView):
             )
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
+
+
+class ProductReviewListCreateView(generics.ListCreateAPIView):
+    serializer_class = ReviewSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        return Review.objects.filter(product_id=self.kwargs["pk"]).select_related(
+            "user"
+        )
+
+    def perform_create(self, serializer):
+        product = get_object_or_404(Product, pk=self.kwargs["pk"])
+        if Review.objects.filter(product=product, user=self.request.user).exists():
+            raise ValidationError({"error": "You have already reviewed this product."})
+        serializer.save(user=self.request.user, product=product)

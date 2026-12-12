@@ -108,3 +108,39 @@ class StoreAPITests(APITestCase):
         res = self.client.get(reverse("recommendations"))
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data[0]["id"], self.mouse.id)
+
+
+class ProductReviewTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="reviewer", password="password123"
+        )
+        self.category = Category.objects.create(name="Electronics", slug="electronics")
+        self.product = Product.objects.create(
+            category=self.category,
+            name="Test Headphones",
+            description="Great sound",
+            price="99.99",
+            stock=10,
+        )
+        self.url = f"/api/products/{self.product.id}/reviews/"
+
+    def test_create_list_and_prevent_duplicate_review(self):
+        # 1. Authenticate and post a valid review
+        self.client.force_authenticate(user=self.user)
+        response = self.client.post(
+            self.url, {"rating": 5, "comment": "Awesome product!"}, format="json"
+        )
+        self.assertEqual(response.status_code, 201)
+
+        # 2. Attempting a second review on the same product should fail
+        duplicate = self.client.post(
+            self.url, {"rating": 3, "comment": "Changed my mind"}, format="json"
+        )
+        self.assertEqual(duplicate.status_code, 400)
+
+        # 3. Unauthenticated users can still read reviews
+        self.client.force_authenticate(user=None)
+        list_response = self.client.get(self.url)
+        self.assertEqual(list_response.status_code, 200)
+        self.assertEqual(len(list_response.data["results"]), 1)
