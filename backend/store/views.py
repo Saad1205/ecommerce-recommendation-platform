@@ -8,6 +8,11 @@ from rest_framework.views import APIView
 from .services.recommender import get_recommendations_for_user
 from django_filters import rest_framework as filters
 
+from store.services.recommender import (
+    get_recommendations_for_user,
+    get_similar_products,
+)
+
 from .models import (
     Category,
     Product,
@@ -63,6 +68,16 @@ class ProductDetailView(generics.RetrieveAPIView):
     queryset = Product.objects.select_related("category").all()
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
+
+
+class SimilarProductsView(generics.ListAPIView):
+    serializer_class = ProductSerializer
+    permission_classes = [permissions.AllowAny]
+    pagination_class = None
+
+    def get_queryset(self):
+        product_id = self.kwargs["pk"]
+        return get_similar_products(product_id)
 
 
 class CartView(APIView):
