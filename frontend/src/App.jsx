@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
+import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -58,12 +59,7 @@ function App() {
 
           <Route
             path="/"
-            element={
-              <PagePlaceholder
-                title="Welcome to ShopSmart"
-                description="Home page coming in Part 6."
-              />
-            }
+            element={<HomePage />}
           />
 
 
