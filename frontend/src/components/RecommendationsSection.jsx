@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { getRecommendations } from "../api/store";
 import { useAuth } from "../context/authContext";
 import ProductCard from "./ProductCard";
+import SkeletonCard from "./SkeletonCard";
 
 
 const RecommendationsSection = ({ title = "Recommended for You" }) => {
@@ -54,19 +55,19 @@ const RecommendationsSection = ({ title = "Recommended for You" }) => {
 
   if (!isAuthenticated) {
     return (
-      <section className="ai-banner">
+      <section className="ai-banner fade-up" id="ai-picks">
 
         <div>
 
           <span className="hero-badge">
-            AI Recommendations
+            &#10024; AI Recommendations
           </span>
 
           <h2>Get Personalized Product Picks</h2>
 
           <p>
-            Sign in so our cosine-similarity engine can recommend items based on
-            your views, cart, and order history.
+            Sign in to unlock smart AI recommendations tailored to your style,
+            browsing habits, and order history.
           </p>
 
         </div>
@@ -91,14 +92,17 @@ const RecommendationsSection = ({ title = "Recommended for You" }) => {
 
   if (loading) {
     return (
-      <section className="home-section">
+      <section className="home-section" id="ai-picks">
 
         <div className="section-header">
           <h2>{title}</h2>
         </div>
 
-        <div className="status-box">
-          Finding personalized recommendations for you...
+        <div className="product-grid">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
 
       </section>
@@ -113,7 +117,7 @@ const RecommendationsSection = ({ title = "Recommended for You" }) => {
 
   return (
 
-    <section className="home-section">
+    <section className="home-section fade-up" id="ai-picks">
 
       <div className="section-header">
 
@@ -122,7 +126,7 @@ const RecommendationsSection = ({ title = "Recommended for You" }) => {
           <h2>{title}</h2>
 
           <span className="hero-badge">
-            AI Picks
+            &#10024; AI Picks
           </span>
 
         </div>

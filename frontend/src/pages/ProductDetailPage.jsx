@@ -8,7 +8,13 @@ import {
 } from "../api/store";
 import { useAuth } from "../context/authContext";
 import { useCart } from "../context/cartContext";
+import { useToast } from "../context/toastContext";
 import ProductCard from "../components/ProductCard";
+import {
+  getProductImage,
+  getProductRating,
+  handleImageError
+} from "../utils/productImages";
 
 
 const ProductDetailPage = () => {
@@ -18,6 +24,7 @@ const ProductDetailPage = () => {
   const location = useLocation();
   const { isAuthenticated } = useAuth();
   const { addItem } = useCart();
+  const { showToast } = useToast();
 
   const [product, setProduct] = useState(null);
   const [similarProducts, setSimilarProducts] = useState([]);
@@ -76,6 +83,7 @@ const ProductDetailPage = () => {
   const handleAddToCart = async () => {
 
     if (!isAuthenticated) {
+      showToast("Please log in to add items to your cart.", "info");
       navigate("/login", { state: { from: location } });
       return;
     }
@@ -88,11 +96,13 @@ const ProductDetailPage = () => {
 
       await addItem(product.id, quantity);
       setCartMessage("Added to your cart!");
+      showToast(`Added ${quantity} × "${product.name}" to your cart!`, "success");
 
     } catch (err) {
 
       const message = err.response?.data?.error;
       setError(message || "Could not add item to cart.");
+      showToast(message || "Could not add item to cart.", "error");
 
     } finally {
 
@@ -105,8 +115,14 @@ const ProductDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="status-box">
-        Loading product details...
+      <div className="detail-card">
+        <div className="skeleton-media shimmer" />
+        <div className="skeleton-body">
+          <div className="skeleton-line skeleton-title shimmer" />
+          <div className="skeleton-line skeleton-text shimmer" />
+          <div className="skeleton-line skeleton-text short shimmer" />
+          <div className="skeleton-btn shimmer" />
+        </div>
       </div>
     );
   }
@@ -129,11 +145,13 @@ const ProductDetailPage = () => {
 
   const inStock = product.stock > 0;
   const formattedPrice = Number(product.price).toFixed(2);
+  const rating = getProductRating(product.id);
+  const imageSrc = getProductImage(product);
 
 
   return (
 
-    <div className="detail-page">
+    <div className="detail-page fade-up">
 
       <Link to="/products" className="back-link">
         &larr; Back to Products
@@ -146,24 +164,19 @@ const ProductDetailPage = () => {
 
         <div className="detail-media">
 
-          {product.image_url ? (
-            <img
-              src={product.image_url}
-              alt={product.name}
-              className="detail-img"
-            />
-          ) : (
-            <div className="product-card-placeholder">
-              No Image
-            </div>
-          )}
+          <img
+            src={imageSrc}
+            alt={product.name}
+            className="detail-img"
+            onError={handleImageError}
+          />
 
         </div>
 
 
         <div className="detail-info">
 
-          <span className="product-card-category">
+          <span className="hero-badge">
             {product.category_name}
           </span>
 
@@ -175,6 +188,11 @@ const ProductDetailPage = () => {
 
             <span className="detail-price">
               ${formattedPrice}
+            </span>
+
+
+            <span className="product-rating">
+              &#9733; {rating}
             </span>
 
 
@@ -261,7 +279,12 @@ const ProductDetailPage = () => {
         <section className="home-section">
 
           <div className="section-header">
-            <h2>Similar Products</h2>
+
+            <div className="section-title-group">
+              <h2>Similar Products</h2>
+              <span className="hero-badge">&#10024; AI Matched</span>
+            </div>
+
           </div>
 
 
