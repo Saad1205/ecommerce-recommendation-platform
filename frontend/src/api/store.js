@@ -2,22 +2,35 @@
 import apiClient from "./client";
 
 
+// Helper so paginated DRF responses ({ results: [...] }) and plain arrays both work
+
+const extractList = (data) => {
+
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  return data?.results || [];
+
+};
+
+
 // Catalog
 
 export const getCategories = async () => {
 
   const { data } = await apiClient.get("/categories/");
 
-  return data;
+  return extractList(data);
 
 };
 
 
-export const getProducts = async () => {
+export const getProducts = async (params = {}) => {
 
-  const { data } = await apiClient.get("/products/");
+  const { data } = await apiClient.get("/products/", { params });
 
-  return data;
+  return extractList(data);
 
 };
 
@@ -27,6 +40,15 @@ export const getProductById = async (id) => {
   const { data } = await apiClient.get(`/products/${id}/`);
 
   return data;
+
+};
+
+
+export const getSimilarProducts = async (id) => {
+
+  const { data } = await apiClient.get(`/products/${id}/similar/`);
+
+  return extractList(data);
 
 };
 
@@ -80,7 +102,7 @@ export const getOrders = async () => {
 
   const { data } = await apiClient.get("/orders/");
 
-  return data;
+  return extractList(data);
 
 };
 
@@ -89,6 +111,6 @@ export const getRecommendations = async () => {
 
   const { data } = await apiClient.get("/recommendations/");
 
-  return data;
+  return extractList(data);
 
 };

@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import HomePage from "./pages/HomePage";
 import ProductsPage from "./pages/ProductsPage";
+import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -72,12 +73,7 @@ function App() {
 
           <Route
             path="/products/:id"
-            element={
-              <PagePlaceholder
-                title="Product Details"
-                description="Product detail page coming in Part 8."
-              />
-            }
+            element={<ProductDetailPage />}
           />
 
 
