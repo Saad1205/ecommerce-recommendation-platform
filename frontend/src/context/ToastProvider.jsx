@@ -9,7 +9,7 @@ export const ToastProvider = ({ children }) => {
   const [toast, setToast] = useState(null);
 
 
-  // Display a temporary toast notification at the bottom-right corner
+  // Display an accessible toast notification that auto-dismisses after ~2 seconds
 
   const showToast = (message, type = "success") => {
 
@@ -18,7 +18,7 @@ export const ToastProvider = ({ children }) => {
 
     setTimeout(() => {
       setToast((current) => (current?.id === id ? null : current));
-    }, 3000);
+    }, 2200);
 
   };
 
@@ -34,9 +34,10 @@ export const ToastProvider = ({ children }) => {
           key={toast.id}
           className={`toast-banner toast-${toast.type}`}
           role="status"
+          aria-live="polite"
         >
 
-          <span className="toast-dot" />
+          <span className="toast-dot" aria-hidden="true" />
           <span>{toast.message}</span>
 
         </div>

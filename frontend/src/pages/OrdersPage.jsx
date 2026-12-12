@@ -12,6 +12,11 @@ const OrdersPage = () => {
   const [error, setError] = useState("");
 
 
+  useEffect(() => {
+    document.title = "Order History — ShopSmart";
+  }, []);
+
+
   // Load the logged-in user's past orders
 
   useEffect(() => {

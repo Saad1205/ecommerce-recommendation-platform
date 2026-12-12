@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 
@@ -44,6 +44,11 @@ const RegisterPage = () => {
 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+
+  useEffect(() => {
+    document.title = "Create Account — ShopSmart";
+  }, []);
 
 
   if (isAuthenticated) {

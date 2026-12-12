@@ -26,7 +26,7 @@ const Navbar = () => {
 
       <div className="container navbar-inner">
 
-        <Link to="/" className="navbar-brand">
+        <Link to="/" className="navbar-brand" aria-label="ShopSmart Home">
           Shop<span>Smart</span>
         </Link>
 
@@ -54,50 +54,47 @@ const Navbar = () => {
           </NavLink>
 
 
+          <NavLink
+            to="/cart"
+            aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ""}`}
+            className={({ isActive }) =>
+              isActive ? "nav-link nav-cart-link active" : "nav-link nav-cart-link"
+            }
+          >
+            <svg
+              className="nav-cart-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+
+            <span>Cart</span>
+
+            {cartCount > 0 && (
+              <span key={cartCount} className="cart-badge">
+                {cartCount}
+              </span>
+            )}
+          </NavLink>
+
+
           {isAuthenticated && (
-            <>
-
-              <NavLink
-                to="/cart"
-                className={({ isActive }) =>
-                  isActive ? "nav-link nav-cart-link active" : "nav-link nav-cart-link"
-                }
-              >
-                <svg
-                  className="nav-cart-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="9" cy="21" r="1" />
-                  <circle cx="20" cy="21" r="1" />
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                </svg>
-
-                <span>Cart</span>
-
-                {cartCount > 0 && (
-                  <span key={cartCount} className="cart-badge">
-                    {cartCount}
-                  </span>
-                )}
-              </NavLink>
-
-
-              <NavLink
-                to="/orders"
-                className={({ isActive }) =>
-                  isActive ? "nav-link active" : "nav-link"
-                }
-              >
-                Orders
-              </NavLink>
-
-            </>
+            <NavLink
+              to="/orders"
+              className={({ isActive }) =>
+                isActive ? "nav-link active" : "nav-link"
+              }
+            >
+              Orders
+            </NavLink>
           )}
 
         </nav>

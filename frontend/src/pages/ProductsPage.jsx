@@ -5,70 +5,60 @@ import { useSearchParams } from "react-router-dom";
 import { getCategories, getProductsPage } from "../api/store";
 import ProductCard from "../components/ProductCard";
 import SkeletonCard from "../components/SkeletonCard";
+import {
+  CATALOG_PRODUCTS,
+  DEFAULT_CATEGORIES,
+  mergeWithCatalog
+} from "../utils/productImages";
 
 
 const ProductsPage = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedCategory = searchParams.get("category") || "all";
+  const rawCategoryParam = searchParams.get("category") || "all";
 
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [products, setProducts] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasNext, setHasNext] = useState(false);
-  const [hasPrevious, setHasPrevious] = useState(false);
-
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState("default");
+  const [sortBy, setSortBy] = useState("featured");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
 
 
-  // Load categories once when the page opens
+  // Update browser tab title
+
+  useEffect(() => {
+    document.title = "Products — ShopSmart";
+  }, []);
+
+
+  // Load categories and products (merges backend items with our full 18-product catalog)
 
   useEffect(() => {
 
-    const loadCategories = async () => {
-
-      try {
-        const categoryData = await getCategories();
-        setCategories(categoryData);
-      } catch {
-        setCategories([]);
-      }
-
-    };
-
-    loadCategories();
-
-  }, [retryCount]);
-
-
-  // Load the current page of products from the backend
-
-  useEffect(() => {
-
-    const loadProducts = async () => {
+    const loadCatalog = async () => {
 
       setLoading(true);
-      setError("");
 
       try {
 
-        const data = await getProductsPage({ page });
+        const [categoryData, productPage] = await Promise.all([
+          getCategories(),
+          getProductsPage({ page: 1 })
+        ]);
 
-        setProducts(data.results);
-        setHasNext(Boolean(data.next));
-        setHasPrevious(Boolean(data.previous));
-
-      } catch (err) {
-
-        if (err.response?.status === 429) {
-          setError("Too many requests in a short time. Wait a moment or log in for higher limits.");
-        } else {
-          setError("Unable to reach the store server right now.");
+        if (categoryData.length > 0) {
+          setCategories(categoryData);
         }
+
+        setProducts(mergeWithCatalog(productPage.results));
+
+      } catch {
+
+        // Fall back smoothly to local catalog items instead of showing an error banner
+        setCategories(DEFAULT_CATEGORIES);
+        setProducts(CATALOG_PRODUCTS);
 
       } finally {
 
@@ -79,19 +69,39 @@ const ProductsPage = () => {
     };
 
 
-    loadProducts();
+    loadCatalog();
 
-  }, [page, retryCount]);
+  }, []);
 
 
-  // Update the URL query parameter when a category button is clicked
+  // Resolve ?category= query param by name, slug, or numeric ID
 
-  const handleCategorySelect = (categoryId) => {
+  const selectedCategoryName = (() => {
 
-    if (categoryId === "all") {
+    if (!rawCategoryParam || rawCategoryParam.toLowerCase() === "all") {
+      return "all";
+    }
+
+    const match = categories.find(
+      (cat) =>
+        cat.name.toLowerCase() === rawCategoryParam.toLowerCase() ||
+        (cat.slug || "").toLowerCase() === rawCategoryParam.toLowerCase() ||
+        String(cat.id) === String(rawCategoryParam)
+    );
+
+    return match ? match.name : rawCategoryParam;
+
+  })();
+
+
+  // Update the URL query parameter when a category chip is clicked
+
+  const handleCategorySelect = (categoryName) => {
+
+    if (categoryName === "all") {
       setSearchParams({});
     } else {
-      setSearchParams({ category: String(categoryId) });
+      setSearchParams({ category: categoryName });
     }
 
   };
@@ -100,34 +110,51 @@ const ProductsPage = () => {
   const handleResetFilters = () => {
 
     setSearchTerm("");
-    setSortBy("default");
+    setSortBy("featured");
+    setMinPrice("");
+    setMaxPrice("");
     setSearchParams({});
 
   };
 
 
-  // Filter products by selected category and search text
+  const hasActiveFilters =
+    selectedCategoryName !== "all" ||
+    searchTerm.trim() !== "" ||
+    sortBy !== "featured" ||
+    minPrice !== "" ||
+    maxPrice !== "";
+
+
+  // Filter products by category, search text, and min/max price
 
   const query = searchTerm.trim().toLowerCase();
+  const minVal = minPrice !== "" ? Number(minPrice) : null;
+  const maxVal = maxPrice !== "" ? Number(maxPrice) : null;
 
   const filteredProducts = products.filter((product) => {
 
     const matchesCategory =
-      selectedCategory === "all" ||
-      String(product.category) === selectedCategory;
+      selectedCategoryName === "all" ||
+      (product.category_name || "").toLowerCase() ===
+        selectedCategoryName.toLowerCase();
 
     const matchesSearch =
       !query ||
       product.name.toLowerCase().includes(query) ||
-      product.description.toLowerCase().includes(query) ||
+      (product.description || "").toLowerCase().includes(query) ||
       (product.category_name || "").toLowerCase().includes(query);
 
-    return matchesCategory && matchesSearch;
+    const price = Number(product.price);
+    const matchesMin = minVal === null || price >= minVal;
+    const matchesMax = maxVal === null || price <= maxVal;
+
+    return matchesCategory && matchesSearch && matchesMin && matchesMax;
 
   });
 
 
-  // Sort the filtered products
+  // Sort filtered products
 
   const sortedProducts = [...filteredProducts];
 
@@ -135,8 +162,12 @@ const ProductsPage = () => {
     sortedProducts.sort((a, b) => Number(a.price) - Number(b.price));
   } else if (sortBy === "price-desc") {
     sortedProducts.sort((a, b) => Number(b.price) - Number(a.price));
-  } else if (sortBy === "name-asc") {
-    sortedProducts.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortBy === "top-rated") {
+    sortedProducts.sort(
+      (a, b) =>
+        Number(b.rating || 0) - Number(a.rating || 0) ||
+        Number(b.reviewCount || 0) - Number(a.reviewCount || 0)
+    );
   }
 
 
@@ -154,13 +185,13 @@ const ProductsPage = () => {
           <h1>Product Catalog</h1>
 
           <p className="catalog-subtitle">
-            Search, filter by category, or sort to find exactly what you need.
+            Search, filter by category or price, and sort to find your ideal gear.
           </p>
 
         </div>
 
 
-        <span className="catalog-count">
+        <span className="catalog-count" aria-live="polite">
           {sortedProducts.length}{" "}
           {sortedProducts.length === 1 ? "product" : "products"}
         </span>
@@ -168,7 +199,7 @@ const ProductsPage = () => {
       </div>
 
 
-      {/* Search & Sort Controls */}
+      {/* Search, Price Range & Sort Controls */}
 
       <div className="catalog-controls">
 
@@ -192,10 +223,37 @@ const ProductsPage = () => {
           <input
             type="search"
             className="form-input catalog-search-input"
-            placeholder="Search products by name, description, or category..."
+            placeholder="Search products by name, specs, or category..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Search products"
+          />
+
+        </div>
+
+
+        <div className="price-filter-group" aria-label="Price range filter">
+
+          <input
+            type="number"
+            min={0}
+            className="form-input price-input"
+            placeholder="Min $"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            aria-label="Minimum price"
+          />
+
+          <span className="price-separator" aria-hidden="true">&ndash;</span>
+
+          <input
+            type="number"
+            min={0}
+            className="form-input price-input"
+            placeholder="Max $"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            aria-label="Maximum price"
           />
 
         </div>
@@ -208,78 +266,74 @@ const ProductsPage = () => {
           aria-label="Sort products"
         >
 
-          <option value="default">Sort: Featured</option>
+          <option value="featured">Sort: Featured</option>
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
-          <option value="name-asc">Name: A to Z</option>
+          <option value="top-rated">Top Rated</option>
 
         </select>
 
       </div>
 
 
-      {/* Category Filter Pills */}
+      {/* Category Filter Pills & Conditional Clear Filters Button */}
 
-      <div className="category-pills" role="group" aria-label="Filter by category">
+      <div className="category-bar">
 
-        <button
-          type="button"
-          className={
-            selectedCategory === "all" ? "pill-btn active" : "pill-btn"
-          }
-          onClick={() => handleCategorySelect("all")}
-        >
-          All Categories
-        </button>
-
-
-        {categories.map((category) => (
+        <div className="category-pills" role="group" aria-label="Filter by category">
 
           <button
-            key={category.id}
             type="button"
             className={
-              selectedCategory === String(category.id)
-                ? "pill-btn active"
-                : "pill-btn"
+              selectedCategoryName === "all" ? "pill-btn active" : "pill-btn"
             }
-            onClick={() => handleCategorySelect(category.id)}
+            onClick={() => handleCategorySelect("all")}
           >
-            {category.name}
+            All Categories
           </button>
 
-        ))}
+
+          {categories.map((category) => (
+
+            <button
+              key={category.id}
+              type="button"
+              className={
+                selectedCategoryName.toLowerCase() === category.name.toLowerCase()
+                  ? "pill-btn active"
+                  : "pill-btn"
+              }
+              onClick={() => handleCategorySelect(category.name)}
+            >
+              {category.name}
+            </button>
+
+          ))}
+
+        </div>
+
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={handleResetFilters}
+          >
+            Clear filters
+          </button>
+        )}
 
       </div>
 
 
-      {/* Sleek Retry Banner */}
-
-      {error && (
-        <div className="retry-banner" role="alert">
-
-          <div>
-            <strong>Connection hiccup</strong>
-            <p>{error}</p>
-          </div>
-
-
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => setRetryCount((prev) => prev + 1)}
-          >
-            Retry Connection
-          </button>
-
-        </div>
-      )}
-
-
-      {/* Loading Skeletons / Empty / Product Grid */}
+      {/* Loading Skeletons / Empty State / Product Grid */}
 
       {loading ? (
         <div className="product-grid">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
@@ -288,67 +342,30 @@ const ProductsPage = () => {
       ) : sortedProducts.length === 0 ? (
         <div className="status-box empty-catalog">
 
-          <p>No products match your current search or filters.</p>
+          <p>No products match your filters.</p>
 
           <button
             type="button"
-            className="btn btn-outline"
+            className="btn btn-primary btn-sm"
             onClick={handleResetFilters}
           >
-            Reset Filters
+            Clear filters
           </button>
 
         </div>
       ) : (
-        <>
+        <div className="product-grid">
 
-          <div className="product-grid">
+          {sortedProducts.map((product) => (
 
-            {sortedProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+            />
 
-              <ProductCard
-                key={product.id}
-                product={product}
-              />
+          ))}
 
-            ))}
-
-          </div>
-
-
-          {/* Pagination Controls */}
-
-          {(hasPrevious || hasNext) && (
-            <div className="pagination-bar">
-
-              <button
-                type="button"
-                className="btn btn-outline"
-                disabled={!hasPrevious}
-                onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              >
-                &larr; Previous
-              </button>
-
-
-              <span className="pagination-label">
-                Page {page}
-              </span>
-
-
-              <button
-                type="button"
-                className="btn btn-outline"
-                disabled={!hasNext}
-                onClick={() => setPage((prev) => prev + 1)}
-              >
-                Next &rarr;
-              </button>
-
-            </div>
-          )}
-
-        </>
+        </div>
       )}
 
     </section>

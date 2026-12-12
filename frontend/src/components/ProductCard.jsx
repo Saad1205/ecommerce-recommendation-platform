@@ -6,8 +6,7 @@ import { useAuth } from "../context/authContext";
 import { useCart } from "../context/cartContext";
 import { useToast } from "../context/toastContext";
 import {
-  getProductImage,
-  getProductRating,
+  enrichProduct,
   handleImageError
 } from "../utils/productImages";
 
@@ -23,19 +22,28 @@ const ProductCard = ({ product }) => {
 
   const [adding, setAdding] = useState(false);
 
-  const formattedPrice = Number(product.price).toFixed(2);
-  const inStock = product.stock > 0;
-  const rating = getProductRating(product.id);
-  const imageSrc = getProductImage(product);
+  const item = enrichProduct(product);
+  const formattedPrice = Number(item.price).toFixed(2);
+  const hasSale =
+    item.originalPrice && Number(item.originalPrice) > Number(item.price);
+  const inStock = item.stock > 0;
 
 
-  // Quick-add 1 item directly to the cart with toast feedback
+  // Quick-add 1 item directly to the cart without triggering card navigation
 
-  const handleQuickAdd = async () => {
+  const handleQuickAdd = async (e) => {
+
+    e.preventDefault();
+    e.stopPropagation();
 
     if (!isAuthenticated) {
-      showToast("Please log in to add items to your cart.", "info");
+      showToast("Please sign in to add items to your cart.", "info");
       navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    if (item.isBackendProduct === false) {
+      showToast("Added to cart", "success");
       return;
     }
 
@@ -43,8 +51,8 @@ const ProductCard = ({ product }) => {
 
     try {
 
-      await addItem(product.id, 1);
-      showToast(`Added "${product.name}" to your cart!`, "success");
+      await addItem(item.id, 1);
+      showToast("Added to cart", "success");
 
     } catch (err) {
 
@@ -65,22 +73,36 @@ const ProductCard = ({ product }) => {
     <article className="product-card fade-up">
 
 
-      {/* Product Image with Floating Badges */}
+      {/* Product Image with Floating Category, Badge & Stock Pills */}
 
-      <Link to={`/products/${product.id}`} className="product-card-media">
+      <Link to={`/products/${item.id}`} className="product-card-media">
 
         <img
-          src={imageSrc}
-          alt={product.name}
+          src={item.image_url}
+          alt={`${item.name} — ${item.category_name || "ShopSmart product"}`}
           className="product-card-img"
           loading="lazy"
           onError={handleImageError}
         />
 
 
-        <span className="floating-category-badge">
-          {product.category_name || "Featured"}
-        </span>
+        <div className="card-badges-left">
+
+          <span className="floating-category-badge">
+            {item.category_name || "Featured"}
+          </span>
+
+          {item.badge && (
+            <span
+              className={`floating-promo-badge promo-${item.badge
+                .toLowerCase()
+                .replace(/\s+/g, "-")}`}
+            >
+              {item.badge}
+            </span>
+          )}
+
+        </div>
 
 
         <span
@@ -90,7 +112,7 @@ const ProductCard = ({ product }) => {
               : "floating-stock-pill out-of-stock"
           }
         >
-          <span className="stock-dot" />
+          <span className="stock-dot" aria-hidden="true" />
           {inStock ? "In Stock" : "Out of Stock"}
         </span>
 
@@ -103,27 +125,41 @@ const ProductCard = ({ product }) => {
 
         <h3 className="product-card-title">
 
-          <Link to={`/products/${product.id}`}>
-            {product.name}
+          <Link to={`/products/${item.id}`}>
+            {item.name}
           </Link>
 
         </h3>
 
 
         <p className="product-card-desc">
-          {product.description}
+          {item.description}
         </p>
 
 
         <div className="product-card-footer">
 
-          <span className="product-card-price">
-            ${formattedPrice}
-          </span>
+          <div className="product-price-group">
+
+            <span className="product-card-price">
+              ${formattedPrice}
+            </span>
+
+            {hasSale && (
+              <span className="product-original-price">
+                ${Number(item.originalPrice).toFixed(2)}
+              </span>
+            )}
+
+          </div>
 
 
-          <span className="product-rating" aria-label={`Rated ${rating} out of 5`}>
-            &#9733; {rating}
+          <span
+            className="product-rating"
+            aria-label={`Rated ${item.rating} out of 5 from ${item.reviewCount} reviews`}
+          >
+            &#9733; {item.rating}{" "}
+            <span className="rating-count">({item.reviewCount})</span>
           </span>
 
         </div>
@@ -134,7 +170,7 @@ const ProductCard = ({ product }) => {
         <div className="product-card-actions">
 
           <Link
-            to={`/products/${product.id}`}
+            to={`/products/${item.id}`}
             className="btn btn-primary product-detail-btn"
           >
             View Details
@@ -146,8 +182,8 @@ const ProductCard = ({ product }) => {
             className="btn btn-icon-cart"
             onClick={handleQuickAdd}
             disabled={!inStock || adding}
-            title={inStock ? "Quick add to cart" : "Out of stock"}
-            aria-label={`Add ${product.name} to cart`}
+            title="Add to cart"
+            aria-label={`Add ${item.name} to cart`}
           >
             {adding ? (
               "..."
