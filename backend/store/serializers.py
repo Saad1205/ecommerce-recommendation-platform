@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 from .models import Category, Product, Cart, CartItem, Order, OrderItem, Review
+from django.db.models import Avg
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
@@ -27,6 +28,8 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -39,8 +42,23 @@ class ProductSerializer(serializers.ModelSerializer):
             "price",
             "stock",
             "image_url",
+            "average_rating",
+            "review_count",
             "created_at",
         ]
+
+    def get_average_rating(self, obj):
+        if hasattr(obj, "average_rating"):
+            return (
+                round(obj.average_rating, 2) if obj.average_rating is not None else 0.0
+            )
+        avg = obj.reviews.aggregate(Avg("rating"))["rating__avg"]
+        return round(avg, 2) if avg is not None else 0.0
+
+    def get_review_count(self, obj):
+        if hasattr(obj, "review_count"):
+            return obj.review_count
+        return obj.reviews.count()
 
 
 class CartItemSerializer(serializers.ModelSerializer):
