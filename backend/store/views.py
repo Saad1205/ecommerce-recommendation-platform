@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from django_filters import rest_framework as filters
+from django.db.models import Avg, Count
 
 from store.services.recommender import (
     get_recommendations_for_user,
@@ -58,12 +59,19 @@ class ProductFilter(filters.FilterSet):
 
 
 class ProductListView(generics.ListAPIView):
-    queryset = Product.objects.select_related("category").all().order_by("-created_at")
+    queryset = (
+        Product.objects.select_related("category")
+        .annotate(
+            average_rating=Avg("reviews__rating"),
+            review_count=Count("reviews"),
+        )
+        .order_by("-created_at")
+    )
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
     filterset_class = ProductFilter
     search_fields = ["name", "description"]
-    ordering_fields = ["price", "created_at", "name"]
+    ordering_fields = ["price", "created_at", "name", "average_rating"]
 
 
 class SimilarProductsView(generics.ListAPIView):
@@ -230,7 +238,10 @@ class RecommendationListView(APIView):
 
 
 class ProductDetailView(generics.RetrieveAPIView):
-    queryset = Product.objects.select_related("category").all()
+    queryset = Product.objects.select_related("category").annotate(
+        average_rating=Avg("reviews__rating"),
+        review_count=Count("reviews"),
+    )
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
 
