@@ -94,3 +94,45 @@ def get_recommendations_for_user(user, limit=5):
         .exclude(id__in=user_interacted_products)
         .order_by("-created_at")[:limit]
     )
+
+
+def get_similar_products(product_id, limit=4):
+    import math
+    from collections import defaultdict
+    from store.models import Product, UserInteraction
+
+    weights = {"VIEW": 1, "CART": 3, "PURCHASE": 5}
+    item_vectors = defaultdict(lambda: defaultdict(int))
+
+    for interaction in UserInteraction.objects.all():
+        score = weights.get(interaction.interaction_type, 1)
+        item_vectors[interaction.product_id][interaction.user_id] += score
+
+    target_vec = item_vectors.get(product_id, {})
+    if not target_vec:
+        # Fallback: return other in-stock products from the same category
+        target = Product.objects.filter(id=product_id).first()
+        if not target:
+            return Product.objects.none()
+        return Product.objects.filter(category=target.category, stock__gt=0).exclude(
+            id=product_id
+        )[:limit]
+
+    target_mag = math.sqrt(sum(v * v for v in target_vec.values()))
+    similarities = []
+
+    for other_id, other_vec in item_vectors.items():
+        if other_id == product_id:
+            continue
+        dot = sum(target_vec[u] * other_vec[u] for u in target_vec if u in other_vec)
+        if dot == 0:
+            continue
+        other_mag = math.sqrt(sum(v * v for v in other_vec.values()))
+        score = dot / (target_mag * other_mag)
+        similarities.append((score, other_id))
+
+    similarities.sort(reverse=True)
+    top_ids = [pid for _, pid in similarities[:limit]]
+
+    products_by_id = Product.objects.filter(id__in=top_ids, stock__gt=0).in_bulk()
+    return [products_by_id[pid] for pid in top_ids if pid in products_by_id]
