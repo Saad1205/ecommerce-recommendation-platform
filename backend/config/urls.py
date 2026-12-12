@@ -30,6 +30,7 @@ from store.views import (
     CheckoutView,
     OrderListView,
     RecommendationListView,
+    SimilarProductsView,
 )
 
 urlpatterns = [
@@ -42,6 +43,11 @@ urlpatterns = [
     path("api/categories/", CategoryListView.as_view(), name="category-list"),
     path("api/products/", ProductListView.as_view(), name="product-list"),
     path("api/products/<int:pk>/", ProductDetailView.as_view(), name="product-detail"),
+    path(
+        "api/products/<int:pk>/similar/",
+        SimilarProductsView.as_view(),
+        name="similar-products",
+    ),
     # Cart & Checkout
     path("api/cart/", CartView.as_view(), name="cart-detail"),
     path("api/cart/add/", AddToCartView.as_view(), name="cart-add"),
