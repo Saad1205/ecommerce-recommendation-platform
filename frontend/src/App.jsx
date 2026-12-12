@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import HomePage from "./pages/HomePage";
+import ProductsPage from "./pages/ProductsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -65,12 +66,7 @@ function App() {
 
           <Route
             path="/products"
-            element={
-              <PagePlaceholder
-                title="Products"
-                description="Product catalog coming in Part 7."
-              />
-            }
+            element={<ProductsPage />}
           />
 
 

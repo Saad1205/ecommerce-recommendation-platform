@@ -17,10 +17,9 @@ const HomePage = () => {
   const [error, setError] = useState("");
 
 
+  // Load categories and featured products when the page opens
+
   useEffect(() => {
-
-    let isMounted = true;
-
 
     const loadHomeData = async () => {
 
@@ -34,22 +33,16 @@ const HomePage = () => {
           getProducts()
         ]);
 
-        if (isMounted) {
-          setCategories(categoryData);
-          setFeaturedProducts(productData.slice(0, 4));
-        }
+        setCategories(categoryData);
+        setFeaturedProducts(productData.slice(0, 4));
 
       } catch {
 
-        if (isMounted) {
-          setError("Could not load store data. Make sure the backend server is running.");
-        }
+        setError("Could not load store data. Make sure the backend server is running.");
 
       } finally {
 
-        if (isMounted) {
-          setLoading(false);
-        }
+        setLoading(false);
 
       }
 
@@ -57,10 +50,6 @@ const HomePage = () => {
 
 
     loadHomeData();
-
-    return () => {
-      isMounted = false;
-    };
 
   }, []);
 

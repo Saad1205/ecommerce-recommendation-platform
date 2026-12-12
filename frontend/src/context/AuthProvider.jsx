@@ -1,11 +1,13 @@
 
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 
 import { loginUser, registerUser } from "../api/auth";
 import { AuthContext } from "./authContext";
 
 
-const getInitialUser = () => {
+// Check localStorage so the user stays logged in after a page refresh
+
+const getSavedUser = () => {
 
   const token = localStorage.getItem("access_token");
   const username = localStorage.getItem("username");
@@ -21,10 +23,10 @@ const getInitialUser = () => {
 
 export const AuthProvider = ({ children }) => {
 
-  const [user, setUser] = useState(getInitialUser);
+  const [user, setUser] = useState(getSavedUser);
 
 
-  const login = useCallback(async ({ username, password }) => {
+  const login = async ({ username, password }) => {
 
     const data = await loginUser({
       username,
@@ -39,26 +41,24 @@ export const AuthProvider = ({ children }) => {
 
     return data;
 
-  }, []);
+  };
 
 
-  const register = useCallback(
-    async ({ username, email, password }) => {
+  const register = async ({ username, email, password }) => {
 
-      await registerUser({
-        username,
-        email,
-        password
-      });
+    await registerUser({
+      username,
+      email,
+      password
+    });
 
-      return login({ username, password });
+    // Automatically log the user in right after registration
+    return login({ username, password });
 
-    },
-    [login]
-  );
+  };
 
 
-  const logout = useCallback(() => {
+  const logout = () => {
 
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
@@ -66,21 +66,16 @@ export const AuthProvider = ({ children }) => {
 
     setUser(null);
 
-  }, []);
+  };
 
 
-  const value = useMemo(
-    () => ({
-
-      user,
-      isAuthenticated: Boolean(user),
-      login,
-      register,
-      logout,
-
-    }),
-    [user, login, register, logout]
-  );
+  const value = {
+    user,
+    isAuthenticated: Boolean(user),
+    login,
+    register,
+    logout
+  };
 
 
   return (
