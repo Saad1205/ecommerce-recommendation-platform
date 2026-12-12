@@ -27,4 +27,7 @@ jobs:
 
       - name: Run Django tests
         working-directory: ./backend
+        env:
+          SECRET_KEY: "ci-test-secret-key-not-for-production"
+          DEBUG: "True"
         run: python manage.py test
