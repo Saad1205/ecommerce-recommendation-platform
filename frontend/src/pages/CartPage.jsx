@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useCart } from "../context/cartContext";
@@ -12,6 +12,11 @@ const CartPage = () => {
 
   const [removingId, setRemovingId] = useState(null);
   const [error, setError] = useState("");
+
+
+  useEffect(() => {
+    document.title = "Cart — ShopSmart";
+  }, []);
 
 
   const handleRemove = async (itemId) => {

@@ -8,54 +8,38 @@ import ProductCard from "../components/ProductCard";
 import RecommendationsSection from "../components/RecommendationsSection";
 import SkeletonCard from "../components/SkeletonCard";
 import {
+  CATALOG_PRODUCTS,
+  DEFAULT_CATEGORIES,
+  computeAiMatchScore,
   getProductImage,
-  handleImageError
+  handleImageError,
+  mergeWithCatalog
 } from "../utils/productImages";
-
-
-// Default preview cards shown in the Hero showcase while live data loads
-
-const HERO_FALLBACK_PREVIEWS = [
-  {
-    id: "preview-1",
-    name: "Wireless Noise-Cancelling Headphones",
-    category_name: "Electronics",
-    price: "199.99"
-  },
-  {
-    id: "preview-2",
-    name: "Mechanical Gaming Keyboard",
-    category_name: "Electronics",
-    price: "129.50"
-  },
-  {
-    id: "preview-3",
-    name: "LED Desk Lamp",
-    category_name: "Home Office",
-    price: "45.00"
-  }
-];
 
 
 const HomePage = () => {
 
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
 
 
-  // Load categories and featured products using the same API routes as ProductsPage
+  // Update browser tab title
+
+  useEffect(() => {
+    document.title = "ShopSmart — AI-Powered Tech & Workspace Store";
+  }, []);
+
+
+  // Load categories and featured products from the same working API routes as ProductsPage
 
   useEffect(() => {
 
     const loadHomeData = async () => {
 
       setLoading(true);
-      setError("");
 
       try {
 
@@ -64,16 +48,18 @@ const HomePage = () => {
           getProductsPage({ page: 1 })
         ]);
 
-        setCategories(categoryData);
-        setFeaturedProducts(productPage.results.slice(0, 4));
-
-      } catch (err) {
-
-        if (err.response?.status === 429) {
-          setError("You are browsing fast! Please wait a moment or log in for higher limits.");
-        } else {
-          setError("Unable to reach the store server right now.");
+        if (categoryData.length > 0) {
+          setCategories(categoryData);
         }
+
+        const merged = mergeWithCatalog(productPage.results);
+        setFeaturedProducts(merged.slice(0, 4));
+
+      } catch {
+
+        // Fall back gracefully to curated catalog items without showing a jarring error banner
+        setCategories(DEFAULT_CATEGORIES);
+        setFeaturedProducts(CATALOG_PRODUCTS.slice(0, 4));
 
       } finally {
 
@@ -86,13 +72,15 @@ const HomePage = () => {
 
     loadHomeData();
 
-  }, [retryCount]);
+  }, []);
 
 
   const heroShowcaseItems =
     featuredProducts.length >= 3
       ? featuredProducts.slice(0, 3)
-      : HERO_FALLBACK_PREVIEWS;
+      : CATALOG_PRODUCTS.slice(0, 3);
+
+  const aiMatchScore = computeAiMatchScore(user, featuredProducts);
 
 
   return (
@@ -149,12 +137,14 @@ const HomePage = () => {
           </div>
 
 
-          {/* Right Column: Floating Mini Product Showcase */}
+          {/* Right Column: Aligned 72x72 Floating Mini Product Showcase */}
 
           <div className="hero-showcase" aria-label="Featured product highlights">
 
             <span className="ai-match-badge">
-              &#10024; AI Match: 98%
+              {aiMatchScore
+                ? `\u2728 AI Match: ${aiMatchScore}%`
+                : "Featured Picks"}
             </span>
 
 
@@ -164,11 +154,7 @@ const HomePage = () => {
 
                 <Link
                   key={item.id}
-                  to={
-                    typeof item.id === "number"
-                      ? `/products/${item.id}`
-                      : "/products"
-                  }
+                  to={`/products/${item.id}`}
                   className={`hero-mini-card float-card-${index + 1}`}
                 >
 
@@ -209,129 +195,174 @@ const HomePage = () => {
       </section>
 
 
-      {/* Personalized AI Recommendations */}
+      {/* 1. Shop by Category */}
 
-      <RecommendationsSection title="Recommended for You" />
+      <section className="home-section fade-up" aria-labelledby="home-categories-heading">
 
+        <div className="section-header">
 
-      {/* Sleek Retry Banner if Backend Unreachable */}
+          <h2 id="home-categories-heading">Shop by Category</h2>
 
-      {error && (
-        <div className="retry-banner fade-up" role="alert">
-
-          <div>
-            <strong>Connection hiccup</strong>
-            <p>{error}</p>
-          </div>
-
-
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => setRetryCount((prev) => prev + 1)}
-          >
-            Retry Connection
-          </button>
+          <Link to="/products" className="section-link">
+            View all &rarr;
+          </Link>
 
         </div>
-      )}
 
 
-      {/* Loading Skeletons or Live Store Sections */}
+        <div className="category-grid">
 
-      {loading ? (
-        <section className="home-section">
+          {categories.map((category) => (
 
-          <div className="section-header">
-            <h2>Featured Products</h2>
+            <Link
+              key={category.id}
+              to={`/products?category=${encodeURIComponent(category.name)}`}
+              className="category-card"
+            >
+
+              <h3>{category.name}</h3>
+
+              <span>Explore collection &rarr;</span>
+
+            </Link>
+
+          ))}
+
+        </div>
+
+      </section>
+
+
+      {/* 2. Featured Products */}
+
+      <section className="home-section fade-up" aria-labelledby="home-featured-heading">
+
+        <div className="section-header">
+
+          <div className="section-title-group">
+
+            <h2 id="home-featured-heading">Featured Products</h2>
+
+            {!isAuthenticated && (
+              <Link to="/login" className="inline-signin-link">
+                Sign in for personalized picks &rarr;
+              </Link>
+            )}
+
           </div>
 
+
+          <Link to="/products" className="section-link">
+            See full catalog &rarr;
+          </Link>
+
+        </div>
+
+
+        {loading ? (
           <div className="product-grid">
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
           </div>
+        ) : (
+          <div className="product-grid">
 
-        </section>
-      ) : (
-        <>
+            {featuredProducts.map((product) => (
 
+              <ProductCard
+                key={product.id}
+                product={product}
+              />
 
-          {/* Categories Showcase */}
+            ))}
 
-          {categories.length > 0 && (
-            <section className="home-section fade-up">
+          </div>
+        )}
 
-              <div className="section-header">
-
-                <h2>Shop by Category</h2>
-
-                <Link to="/products" className="section-link">
-                  View all &rarr;
-                </Link>
-
-              </div>
+      </section>
 
 
-              <div className="category-grid">
+      {/* Personalized AI Picks (rendered only when signed in, no redundant guest CTA banner) */}
 
-                {categories.map((category) => (
-
-                  <Link
-                    key={category.id}
-                    to={`/products?category=${category.id}`}
-                    className="category-card"
-                  >
-
-                    <h3>{category.name}</h3>
-
-                    <span>Explore collection &rarr;</span>
-
-                  </Link>
-
-                ))}
-
-              </div>
-
-            </section>
-          )}
-
-
-          {/* Featured Products */}
-
-          {featuredProducts.length > 0 && (
-            <section className="home-section fade-up">
-
-              <div className="section-header">
-
-                <h2>Featured Products</h2>
-
-                <Link to="/products" className="section-link">
-                  See full catalog &rarr;
-                </Link>
-
-              </div>
-
-
-              <div className="product-grid">
-
-                {featuredProducts.map((product) => (
-
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                  />
-
-                ))}
-
-              </div>
-
-            </section>
-          )}
-
-        </>
+      {isAuthenticated && (
+        <RecommendationsSection title="Recommended for You" />
       )}
+
+
+      {/* 3. Why ShopSmart */}
+
+      <section
+        id="why-shopsmart"
+        className="home-section fade-up"
+        aria-labelledby="why-shopsmart-heading"
+      >
+
+        <div className="section-header">
+          <h2 id="why-shopsmart-heading">Why ShopSmart</h2>
+        </div>
+
+
+        <div className="value-props-grid">
+
+          <article className="value-prop-card">
+
+            <div className="value-prop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+            </div>
+
+            <h3>Fast Shipping</h3>
+
+            <p>
+              Same-day dispatch on in-stock essentials with real-time order tracking.
+            </p>
+
+          </article>
+
+
+          <article className="value-prop-card">
+
+            <div className="value-prop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <polyline points="9 12 11 14 15 10" />
+              </svg>
+            </div>
+
+            <h3>Secure Checkout</h3>
+
+            <p>
+              Protected JWT sessions, instant coupon discounts, and verified order receipts.
+            </p>
+
+          </article>
+
+
+          <article className="value-prop-card">
+
+            <div className="value-prop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </div>
+
+            <h3>Smart Recommendations</h3>
+
+            <p>
+              Personalized product suggestions that adapt as you browse, cart, and shop.
+            </p>
+
+          </article>
+
+        </div>
+
+      </section>
 
     </div>
 

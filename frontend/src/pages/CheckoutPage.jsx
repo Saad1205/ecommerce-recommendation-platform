@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { checkoutCart } from "../api/store";
@@ -14,6 +14,11 @@ const CheckoutPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [placedOrder, setPlacedOrder] = useState(null);
+
+
+  useEffect(() => {
+    document.title = "Checkout — ShopSmart";
+  }, []);
 
 
   // Submit the order (with optional coupon code) to Django

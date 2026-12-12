@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 
@@ -12,6 +12,11 @@ const LoginPage = () => {
   const location = useLocation();
 
   const redirectTo = location.state?.from?.pathname || "/";
+
+
+  useEffect(() => {
+    document.title = "Login — ShopSmart";
+  }, []);
 
 
   const [formData, setFormData] = useState({

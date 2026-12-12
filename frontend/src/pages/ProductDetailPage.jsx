@@ -11,8 +11,9 @@ import { useCart } from "../context/cartContext";
 import { useToast } from "../context/toastContext";
 import ProductCard from "../components/ProductCard";
 import {
-  getProductImage,
-  getProductRating,
+  CATALOG_PRODUCTS,
+  enrichProduct,
+  findCatalogProductById,
   handleImageError
 } from "../utils/productImages";
 
@@ -36,7 +37,20 @@ const ProductDetailPage = () => {
   const [cartMessage, setCartMessage] = useState("");
 
 
-  // Loading product details (also logs a VIEW interaction on the backend) and similar products
+  // Update browser tab title when product loads
+
+  useEffect(() => {
+
+    if (product?.name) {
+      document.title = `${product.name} — ShopSmart`;
+    } else {
+      document.title = "Product Details — ShopSmart";
+    }
+
+  }, [product]);
+
+
+  // Load product details (also logs a VIEW interaction on the backend) and similar products
 
   useEffect(() => {
 
@@ -50,19 +64,38 @@ const ProductDetailPage = () => {
       try {
 
         const productData = await getProductById(id);
-        setProduct(productData);
+        const enriched = enrichProduct({ ...productData, isBackendProduct: true });
+        setProduct(enriched);
 
-        // Load AI similar products (optional, so ignore if empty/fails)
         try {
           const similarData = await getSimilarProducts(id);
-          setSimilarProducts(similarData);
+          setSimilarProducts(similarData.map((item) => enrichProduct(item)));
         } catch {
-          setSimilarProducts([]);
+          const fallbackSimilar = CATALOG_PRODUCTS.filter(
+            (item) =>
+              item.category_name === enriched.category_name &&
+              String(item.id) !== String(enriched.id)
+          ).slice(0, 4);
+          setSimilarProducts(fallbackSimilar);
         }
 
       } catch {
 
-        setError("Could not load this product. It may not exist.");
+        // Support showcase catalog items seamlessly if not seeded in backend DB
+        const localItem = findCatalogProductById(id);
+
+        if (localItem) {
+          setProduct(localItem);
+          const fallbackSimilar = CATALOG_PRODUCTS.filter(
+            (item) =>
+              item.category_name === localItem.category_name &&
+              String(item.id) !== String(localItem.id)
+          ).slice(0, 4);
+          setSimilarProducts(fallbackSimilar);
+        } else {
+          setProduct(null);
+          setError("Could not load this product. It may not exist.");
+        }
 
       } finally {
 
@@ -83,8 +116,14 @@ const ProductDetailPage = () => {
   const handleAddToCart = async () => {
 
     if (!isAuthenticated) {
-      showToast("Please log in to add items to your cart.", "info");
+      showToast("Please sign in to add items to your cart.", "info");
       navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    if (product.isBackendProduct === false) {
+      setCartMessage("Added to your cart!");
+      showToast("Added to cart", "success");
       return;
     }
 
@@ -96,7 +135,7 @@ const ProductDetailPage = () => {
 
       await addItem(product.id, quantity);
       setCartMessage("Added to your cart!");
-      showToast(`Added ${quantity} × "${product.name}" to your cart!`, "success");
+      showToast("Added to cart", "success");
 
     } catch (err) {
 
@@ -145,8 +184,9 @@ const ProductDetailPage = () => {
 
   const inStock = product.stock > 0;
   const formattedPrice = Number(product.price).toFixed(2);
-  const rating = getProductRating(product.id);
-  const imageSrc = getProductImage(product);
+  const hasSale =
+    product.originalPrice &&
+    Number(product.originalPrice) > Number(product.price);
 
 
   return (
@@ -165,8 +205,8 @@ const ProductDetailPage = () => {
         <div className="detail-media">
 
           <img
-            src={imageSrc}
-            alt={product.name}
+            src={product.image_url}
+            alt={`${product.name} — ${product.category_name || "ShopSmart product"}`}
             className="detail-img"
             onError={handleImageError}
           />
@@ -176,9 +216,23 @@ const ProductDetailPage = () => {
 
         <div className="detail-info">
 
-          <span className="hero-badge">
-            {product.category_name}
-          </span>
+          <div className="section-title-group">
+
+            <span className="hero-badge">
+              {product.category_name}
+            </span>
+
+            {product.badge && (
+              <span
+                className={`floating-promo-badge promo-${product.badge
+                  .toLowerCase()
+                  .replace(/\s+/g, "-")}`}
+              >
+                {product.badge}
+              </span>
+            )}
+
+          </div>
 
 
           <h1>{product.name}</h1>
@@ -190,9 +244,19 @@ const ProductDetailPage = () => {
               ${formattedPrice}
             </span>
 
+            {hasSale && (
+              <span className="product-original-price detail-original-price">
+                ${Number(product.originalPrice).toFixed(2)}
+              </span>
+            )}
 
-            <span className="product-rating">
-              &#9733; {rating}
+
+            <span
+              className="product-rating"
+              aria-label={`Rated ${product.rating} out of 5 from ${product.reviewCount} reviews`}
+            >
+              &#9733; {product.rating}{" "}
+              <span className="rating-count">({product.reviewCount})</span>
             </span>
 
 

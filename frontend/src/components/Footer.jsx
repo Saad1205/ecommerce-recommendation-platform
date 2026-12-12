@@ -8,34 +8,96 @@ const Footer = () => {
 
     <footer className="footer">
 
-      <div className="container footer-inner">
+      <div className="container">
 
-        <div>
+        <div className="footer-grid">
 
-          <p className="footer-brand">
-            ShopSmart
-          </p>
 
-          <p className="footer-tagline">
-            AI-powered e-commerce recommendations
-          </p>
+          {/* Brand Column */}
+
+          <div className="footer-brand-col">
+
+            <Link to="/" className="navbar-brand">
+              Shop<span>Smart</span>
+            </Link>
+
+            <p className="footer-tagline">
+              Curated tech, accessories, and workspace essentials backed by
+              smart AI product recommendations.
+            </p>
+
+          </div>
+
+
+          {/* Shop Links */}
+
+          <div className="footer-col">
+
+            <h3>Shop</h3>
+
+            <ul>
+              <li>
+                <Link to="/products">All Products</Link>
+              </li>
+              <li>
+                <Link to="/products?category=Electronics">Electronics</Link>
+              </li>
+              <li>
+                <Link to="/products?category=Accessories">Accessories</Link>
+              </li>
+              <li>
+                <Link to="/products?category=Home+Office">Home Office</Link>
+              </li>
+            </ul>
+
+          </div>
+
+
+          {/* Company Links */}
+
+          <div className="footer-col">
+
+            <h3>Company</h3>
+
+            <ul>
+              <li>
+                <a href="#why-shopsmart">About</a>
+              </li>
+              <li>
+                <a href="#contact">Contact</a>
+              </li>
+            </ul>
+
+          </div>
+
+
+          {/* Support Links */}
+
+          <div className="footer-col">
+
+            <h3>Support</h3>
+
+            <ul>
+              <li>
+                <a href="#faq">FAQ</a>
+              </li>
+              <li>
+                <a href="#shipping">Shipping &amp; Returns</a>
+              </li>
+            </ul>
+
+          </div>
 
         </div>
 
 
-        <div className="footer-links">
+        <div className="footer-bottom">
 
-          <Link to="/">Home</Link>
-          <Link to="/products">Products</Link>
-          <Link to="/cart">Cart</Link>
-          <Link to="/orders">Orders</Link>
+          <p className="footer-copy">
+            &copy; {new Date().getFullYear()} ShopSmart. All rights reserved.
+          </p>
 
         </div>
-
-
-        <p className="footer-copy">
-          &copy; {new Date().getFullYear()} ShopSmart. All rights reserved.
-        </p>
 
       </div>
 
