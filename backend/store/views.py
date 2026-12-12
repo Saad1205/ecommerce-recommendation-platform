@@ -5,7 +5,6 @@ from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .services.recommender import get_recommendations_for_user
 from django_filters import rest_framework as filters
 
 from store.services.recommender import (
@@ -62,12 +61,6 @@ class ProductListView(generics.ListAPIView):
     filterset_class = ProductFilter
     search_fields = ["name", "description"]
     ordering_fields = ["price", "created_at", "name"]
-
-
-class ProductDetailView(generics.RetrieveAPIView):
-    queryset = Product.objects.select_related("category").all()
-    serializer_class = ProductSerializer
-    permission_classes = [permissions.AllowAny]
 
 
 class SimilarProductsView(generics.ListAPIView):
@@ -144,22 +137,30 @@ class CheckoutView(APIView):
         serializer.is_valid(raise_exception=True)
 
         cart, _ = Cart.objects.get_or_create(user=request.user)
-        cart_items = cart.items.select_related("product").all()
+        cart_items = list(cart.items.select_related("product").all())
 
-        if not cart_items.exists():
+        if not cart_items:
             return Response(
                 {"error": "Your cart is empty."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Lock all product rows in this cart until the transaction finishes
+        product_ids = [item.product_id for item in cart_items]
+        locked_products = {
+            p.id: p
+            for p in Product.objects.select_for_update().filter(id__in=product_ids)
+        }
+
         total = Decimal("0.00")
         for item in cart_items:
-            if item.product.stock < item.quantity:
+            product = locked_products[item.product_id]
+            if product.stock < item.quantity:
                 return Response(
-                    {"error": f"Insufficient stock for {item.product.name}."},
+                    {"error": f"Insufficient stock for {product.name}."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            total += item.product.price * item.quantity
+            total += product.price * item.quantity
 
         coupon = None
         coupon_code = serializer.validated_data.get("coupon_code", "").strip()
@@ -185,20 +186,21 @@ class CheckoutView(APIView):
         )
 
         for item in cart_items:
+            product = locked_products[item.product_id]
             OrderItem.objects.create(
                 order=order,
-                product=item.product,
+                product=product,
                 quantity=item.quantity,
-                price_at_purchase=item.product.price,
+                price_at_purchase=product.price,
             )
-            item.product.stock -= item.quantity
-            item.product.save()
+            product.stock -= item.quantity
+            product.save()
 
             UserInteraction.objects.create(
-                user=request.user, product=item.product, interaction_type="PURCHASE"
+                user=request.user, product=product, interaction_type="PURCHASE"
             )
 
-        cart_items.delete()
+        cart.items.all().delete()
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 
