@@ -2,16 +2,21 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
+import { useToast } from "../context/toastContext";
 
 
 const LoginPage = () => {
 
   const { isAuthenticated, login } = useAuth();
+  const { showToast } = useToast();
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  const redirectTo = location.state?.from?.pathname || "/";
+  const fromLocation = location.state?.from;
+  const redirectTo = fromLocation
+    ? `${fromLocation.pathname}${fromLocation.search || ""}`
+    : "/";
 
 
   useEffect(() => {
@@ -58,6 +63,7 @@ const LoginPage = () => {
         password: formData.password
       });
 
+      showToast("Welcome back!", "success");
       navigate(redirectTo, { replace: true });
 
     } catch (err) {

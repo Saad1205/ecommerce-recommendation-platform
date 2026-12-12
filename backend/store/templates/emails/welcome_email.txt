@@ -1,0 +1,14 @@
+Hi {{ username }},
+
+Welcome to ShopSmart — your AI-powered tech & workspace storefront!
+
+Thanks for creating your account. Here is what you can explore right away:
+- Smart AI Picks: Personalized recommendations powered by cosine-similarity matching that adapt as you browse and shop.
+- Curated Catalog: Filter by category, price range, and verified customer ratings across electronics, accessories, and home office essentials.
+- Fast & Secure Checkout: Apply promo codes, save shipping details, and view your full order history anytime.
+
+Start shopping now:
+{{ frontend_url }}/products
+
+Happy shopping,
+The ShopSmart Team

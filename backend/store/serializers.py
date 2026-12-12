@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
+from django.db.models import Avg
 from rest_framework import serializers
 from .models import Category, Product, Cart, CartItem, Order, OrderItem, Review
-from django.db.models import Avg
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
@@ -47,15 +47,17 @@ class ProductSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
-    def get_average_rating(self, obj):
+    def get_average_rating(self, obj) -> float:
         if hasattr(obj, "average_rating"):
             return (
-                round(obj.average_rating, 2) if obj.average_rating is not None else 0.0
+                round(float(obj.average_rating), 2)
+                if obj.average_rating is not None
+                else 0.0
             )
         avg = obj.reviews.aggregate(Avg("rating"))["rating__avg"]
-        return round(avg, 2) if avg is not None else 0.0
+        return round(float(avg), 2) if avg is not None else 0.0
 
-    def get_review_count(self, obj):
+    def get_review_count(self, obj) -> int:
         if hasattr(obj, "review_count"):
             return obj.review_count
         return obj.reviews.count()
@@ -79,7 +81,7 @@ class CartItemSerializer(serializers.ModelSerializer):
             "subtotal",
         ]
 
-    def get_subtotal(self, obj):
+    def get_subtotal(self, obj) -> float:
         return obj.product.price * obj.quantity
 
 
@@ -91,7 +93,7 @@ class CartSerializer(serializers.ModelSerializer):
         model = Cart
         fields = ["id", "items", "total_price", "updated_at"]
 
-    def get_total_price(self, obj):
+    def get_total_price(self, obj) -> float:
         total = 0
         for item in obj.items.all():
             total += item.product.price * item.quantity
@@ -108,10 +110,29 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
+    coupon_code = serializers.CharField(
+        source="coupon.code", read_only=True, default=None
+    )
 
     class Meta:
         model = Order
-        fields = ["id", "status", "coupon", "total_amount", "created_at", "items"]
+        fields = [
+            "id",
+            "status",
+            "coupon",
+            "coupon_code",
+            "total_amount",
+            "shipping_full_name",
+            "shipping_address",
+            "shipping_city",
+            "shipping_postal_code",
+            "shipping_country",
+            "payment_status",
+            "payment_method",
+            "payment_intent_id",
+            "created_at",
+            "items",
+        ]
 
 
 class AddToCartSerializer(serializers.Serializer):
@@ -119,19 +140,33 @@ class AddToCartSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(default=1, min_value=1)
 
 
+class CreatePaymentIntentSerializer(serializers.Serializer):
+    coupon_code = serializers.CharField(required=False, allow_blank=True, default="")
+
+
 class CheckoutSerializer(serializers.Serializer):
-    coupon_code = serializers.CharField(required=False, allow_blank=True)
-
-
-def get_subtotal(self, obj) -> float:
-    return obj.product.price * obj.quantity
-
-
-def get_total_price(self, obj) -> float:
-    total = 0
-    for item in obj.items.all():
-        total += item.product.price * item.quantity
-    return total
+    coupon_code = serializers.CharField(required=False, allow_blank=True, default="")
+    shipping_full_name = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, default=""
+    )
+    shipping_address = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default=""
+    )
+    shipping_city = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
+    shipping_postal_code = serializers.CharField(
+        max_length=30, required=False, allow_blank=True, default=""
+    )
+    shipping_country = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
+    payment_intent_id = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default=""
+    )
+    payment_method = serializers.CharField(
+        max_length=50, required=False, allow_blank=True, default="card"
+    )
 
 
 class ReviewSerializer(serializers.ModelSerializer):

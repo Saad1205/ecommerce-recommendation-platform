@@ -1,6 +1,7 @@
 import math
 from collections import defaultdict
 from django.core.cache import cache
+from django.db.models import Avg, Count
 from store.models import Product, UserInteraction
 
 INTERACTION_WEIGHTS = {
@@ -8,6 +9,13 @@ INTERACTION_WEIGHTS = {
     "CART": 3.0,
     "PURCHASE": 5.0,
 }
+
+
+def _annotated_products():
+    return Product.objects.select_related("category").annotate(
+        average_rating=Avg("reviews__rating"),
+        review_count=Count("reviews"),
+    )
 
 
 def compute_cosine_similarity(vec_a, vec_b):
@@ -35,28 +43,30 @@ def get_recommendations_for_user(user, limit=5):
     cached_ids = cache.get(cache_key)
     if cached_ids is not None:
         products_by_id = (
-            Product.objects.select_related("category")
+            _annotated_products()
             .filter(id__in=cached_ids, stock__gt=0)
             .in_bulk()
         )
         return [products_by_id[pid] for pid in cached_ids if pid in products_by_id]
 
-    interactions = UserInteraction.objects.all()
+    interactions = UserInteraction.objects.values_list(
+        "user_id", "product_id", "interaction_type"
+    )
 
     # Build product -> {user_id: total_weight} matrix
     product_vectors = defaultdict(lambda: defaultdict(float))
     user_interacted_products = set()
 
-    for interaction in interactions:
-        weight = INTERACTION_WEIGHTS.get(interaction.interaction_type, 1.0)
-        product_vectors[interaction.product_id][interaction.user_id] += weight
-        if interaction.user_id == user.id:
-            user_interacted_products.add(interaction.product_id)
+    for user_id, product_id, interaction_type in interactions:
+        weight = INTERACTION_WEIGHTS.get(interaction_type, 1.0)
+        product_vectors[product_id][user_id] += weight
+        if user_id == user.id:
+            user_interacted_products.add(product_id)
 
     # Cold-start fallback: if user has no history yet, return top in-stock products
     if not user_interacted_products:
         result = list(
-            Product.objects.select_related("category")
+            _annotated_products()
             .filter(stock__gt=0)
             .order_by("-created_at")[:limit]
         )
@@ -83,9 +93,7 @@ def get_recommendations_for_user(user, limit=5):
     recommended_ids = [product_id for product_id, _ in sorted_candidates[:limit]]
 
     if recommended_ids:
-        products_by_id = Product.objects.select_related("category").in_bulk(
-            recommended_ids
-        )
+        products_by_id = _annotated_products().in_bulk(recommended_ids)
         ordered_products = [
             products_by_id[pid]
             for pid in recommended_ids
@@ -98,7 +106,7 @@ def get_recommendations_for_user(user, limit=5):
 
     # Fallback if no similar products were found
     result = list(
-        Product.objects.select_related("category")
+        _annotated_products()
         .filter(stock__gt=0)
         .exclude(id__in=user_interacted_products)
         .order_by("-created_at")[:limit]
@@ -113,18 +121,19 @@ def get_similar_products(product_id, limit=4):
     cached_ids = cache.get(cache_key)
     if cached_ids is not None:
         products_by_id = (
-            Product.objects.select_related("category")
+            _annotated_products()
             .filter(id__in=cached_ids, stock__gt=0)
             .in_bulk()
         )
         return [products_by_id[pid] for pid in cached_ids if pid in products_by_id]
 
-    weights = {"VIEW": 1, "CART": 3, "PURCHASE": 5}
-    item_vectors = defaultdict(lambda: defaultdict(int))
+    item_vectors = defaultdict(lambda: defaultdict(float))
 
-    for interaction in UserInteraction.objects.all():
-        score = weights.get(interaction.interaction_type, 1)
-        item_vectors[interaction.product_id][interaction.user_id] += score
+    for user_id, pid, interaction_type in UserInteraction.objects.values_list(
+        "user_id", "product_id", "interaction_type"
+    ):
+        score = INTERACTION_WEIGHTS.get(interaction_type, 1.0)
+        item_vectors[pid][user_id] += score
 
     target_vec = item_vectors.get(product_id, {})
     if not target_vec:
@@ -133,31 +142,26 @@ def get_similar_products(product_id, limit=4):
         if not target:
             return []
         result = list(
-            Product.objects.select_related("category")
+            _annotated_products()
             .filter(category=target.category, stock__gt=0)
             .exclude(id=product_id)[:limit]
         )
         cache.set(cache_key, [p.id for p in result], timeout=300)
         return result
 
-    target_mag = math.sqrt(sum(v * v for v in target_vec.values()))
     similarities = []
-
     for other_id, other_vec in item_vectors.items():
         if other_id == product_id:
             continue
-        dot = sum(target_vec[u] * other_vec[u] for u in target_vec if u in other_vec)
-        if dot == 0:
-            continue
-        other_mag = math.sqrt(sum(v * v for v in other_vec.values()))
-        score = dot / (target_mag * other_mag)
-        similarities.append((score, other_id))
+        score = compute_cosine_similarity(target_vec, other_vec)
+        if score > 0:
+            similarities.append((score, other_id))
 
     similarities.sort(reverse=True)
     top_ids = [pid for _, pid in similarities[:limit]]
 
     products_by_id = (
-        Product.objects.select_related("category")
+        _annotated_products()
         .filter(id__in=top_ids, stock__gt=0)
         .in_bulk()
     )

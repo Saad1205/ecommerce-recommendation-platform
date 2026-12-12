@@ -20,6 +20,7 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from store.views import (
+    HealthCheckView,
     RegisterView,
     CategoryListView,
     ProductListView,
@@ -27,6 +28,7 @@ from store.views import (
     CartView,
     AddToCartView,
     RemoveCartItemView,
+    CreatePaymentIntentView,
     CheckoutView,
     OrderListView,
     RecommendationListView,
@@ -36,6 +38,7 @@ from store.views import (
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/health/", HealthCheckView.as_view(), name="health-check"),
     # Authentication (Register & JWT Login)
     path("api/auth/register/", RegisterView.as_view(), name="register"),
     path("api/auth/login/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
@@ -61,6 +64,11 @@ urlpatterns = [
         "api/cart/remove/<int:item_id>/",
         RemoveCartItemView.as_view(),
         name="cart-remove",
+    ),
+    path(
+        "api/payments/create-intent/",
+        CreatePaymentIntentView.as_view(),
+        name="create-payment-intent",
     ),
     path("api/checkout/", CheckoutView.as_view(), name="checkout"),
     # AI Recommendations

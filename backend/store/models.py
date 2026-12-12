@@ -70,6 +70,12 @@ class Order(models.Model):
         ("SHIPPED", "Shipped"),
         ("CANCELLED", "Cancelled"),
     ]
+    PAYMENT_STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("PAID", "Paid"),
+        ("SIMULATED", "Test Mode (Simulated)"),
+        ("FAILED", "Failed"),
+    ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="orders")
     status = models.CharField(
@@ -77,6 +83,16 @@ class Order(models.Model):
     )
     coupon = models.ForeignKey(Coupon, on_delete=models.SET_NULL, null=True, blank=True)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    shipping_full_name = models.CharField(max_length=150, blank=True, default="")
+    shipping_address = models.CharField(max_length=255, blank=True, default="")
+    shipping_city = models.CharField(max_length=100, blank=True, default="")
+    shipping_postal_code = models.CharField(max_length=30, blank=True, default="")
+    shipping_country = models.CharField(max_length=100, blank=True, default="")
+    payment_status = models.CharField(
+        max_length=20, choices=PAYMENT_STATUS_CHOICES, default="PAID"
+    )
+    payment_method = models.CharField(max_length=50, blank=True, default="card")
+    payment_intent_id = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

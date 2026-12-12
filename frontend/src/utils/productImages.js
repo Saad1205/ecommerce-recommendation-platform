@@ -312,6 +312,8 @@ export const enrichProduct = (product) => {
     !product.description ||
     product.description.toLowerCase().startsWith("high-quality ");
 
+  const hasBackendReviews = Number(product.review_count || 0) > 0;
+
   return {
     ...product,
     image_url: hasCustomImage
@@ -321,8 +323,12 @@ export const enrichProduct = (product) => {
       isGenericDescription && match?.description
         ? match.description
         : product.description,
-    rating: product.rating || match?.rating || 4.7,
-    reviewCount: product.reviewCount || match?.reviewCount || 85,
+    rating: hasBackendReviews
+      ? Number(product.average_rating).toFixed(1)
+      : product.rating || match?.rating || 4.7,
+    reviewCount: hasBackendReviews
+      ? Number(product.review_count)
+      : product.reviewCount || match?.reviewCount || 85,
     badge: product.badge || match?.badge || null,
     originalPrice: product.originalPrice || match?.originalPrice || null,
     isBackendProduct: product.isBackendProduct ?? true

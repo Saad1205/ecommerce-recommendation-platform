@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
+import { useToast } from "../context/toastContext";
 
 const extractApiError = (data) => {
 
@@ -33,6 +34,7 @@ const extractApiError = (data) => {
 const RegisterPage = () => {
 
   const { isAuthenticated, register } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -98,6 +100,7 @@ const RegisterPage = () => {
         password: formData.password
       });
 
+      showToast("Account created! Welcome to ShopSmart.", "success");
       navigate("/", { replace: true });
 
     } catch (err) {

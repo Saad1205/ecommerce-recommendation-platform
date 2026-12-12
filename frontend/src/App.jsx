@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -12,27 +12,9 @@ import CheckoutPage from "./pages/CheckoutPage";
 import OrdersPage from "./pages/OrdersPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 import "./App.css";
-
-
-// Not Found Page
-
-const NotFoundPage = () => (
-
-  <section className="page-placeholder">
-
-    <h1>404 — Page Not Found</h1>
-
-    <p>The page you are looking for does not exist.</p>
-
-    <Link to="/" className="btn btn-primary">
-      Back to Home
-    </Link>
-
-  </section>
-
-);
 
 
 // Main App

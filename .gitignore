@@ -231,3 +231,4 @@ frontend/.env
 # Local Database & VS Code
 db.sqlite3
 .vscode/
+backend/staticfiles/

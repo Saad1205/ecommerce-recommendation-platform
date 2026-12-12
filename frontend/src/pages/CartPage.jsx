@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useCart } from "../context/cartContext";
+import { useToast } from "../context/toastContext";
 import RecommendationsSection from "../components/RecommendationsSection";
 
 
 const CartPage = () => {
 
   const { cart, cartCount, loading, removeItem } = useCart();
+  const { showToast } = useToast();
 
   const [removingId, setRemovingId] = useState(null);
   const [error, setError] = useState("");
@@ -27,10 +29,13 @@ const CartPage = () => {
     try {
 
       await removeItem(itemId);
+      showToast("Item removed from cart.", "info");
 
     } catch {
 
-      setError("Could not remove item from your cart. Please try again.");
+      const msg = "Could not remove item from your cart. Please try again.";
+      setError(msg);
+      showToast(msg, "error");
 
     } finally {
 
