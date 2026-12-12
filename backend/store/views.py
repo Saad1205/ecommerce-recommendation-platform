@@ -6,6 +6,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .services.recommender import get_recommendations_for_user
+from django_filters import rest_framework as filters
 
 from .models import (
     Category,
@@ -39,10 +40,23 @@ class CategoryListView(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
 
 
+class ProductFilter(filters.FilterSet):
+    min_price = filters.NumberFilter(field_name="price", lookup_expr="gte")
+    max_price = filters.NumberFilter(field_name="price", lookup_expr="lte")
+    category = filters.CharFilter(field_name="category__slug", lookup_expr="iexact")
+
+    class Meta:
+        model = Product
+        fields = ["category", "min_price", "max_price"]
+
+
 class ProductListView(generics.ListAPIView):
-    queryset = Product.objects.select_related("category").all()
+    queryset = Product.objects.select_related("category").all().order_by("-created_at")
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
+    filterset_class = ProductFilter
+    search_fields = ["name", "description"]
+    ordering_fields = ["price", "created_at", "name"]
 
 
 class ProductDetailView(generics.RetrieveAPIView):
