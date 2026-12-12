@@ -8,6 +8,7 @@ import HomePage from "./pages/HomePage";
 import ProductsPage from "./pages/ProductsPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -107,10 +108,7 @@ function App() {
             element={
               <ProtectedRoute>
 
-                <PagePlaceholder
-                  title="Checkout"
-                  description="Checkout & coupons coming in Part 10."
-                />
+                <CheckoutPage />
 
               </ProtectedRoute>
             }
