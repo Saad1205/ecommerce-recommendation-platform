@@ -347,7 +347,7 @@ const CheckoutPage = () => {
             <p className="checkout-note">
               {paymentIntent?.mode === "stripe"
                 ? `Stripe PaymentIntent (${paymentIntent.payment_intent_id}) initialized in Test Mode.`
-                : "Stripe Test Card (•••• 4242) is automatically used in test mode. Set STRIPE_SECRET_KEY on the backend to create live Stripe Test PaymentIntents."}
+                : "Stripe Test Card (•••• 4242) is automatically used in test mode."}
             </p>
           </div>
 
