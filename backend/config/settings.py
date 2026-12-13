@@ -158,7 +158,10 @@ DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     _email_host_user or "ShopSmart <no-reply@shopsmart.store>",
 )
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://localhost:5173" if DEBUG else "https://shopsmart-ai-9os.pages.dev",
+).rstrip("/")
 
 _email_backend = os.getenv("EMAIL_BACKEND", "").strip() or (
     "django.core.mail.backends.console.EmailBackend"
@@ -185,14 +188,17 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "CORS_ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
+        "http://localhost:5173,http://127.0.0.1:5173,https://shopsmart-ai-9os.pages.dev",
     ).split(",")
     if origin.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    for origin in os.getenv(
+        "CSRF_TRUSTED_ORIGINS",
+        "https://shopsmart-ai-9os.pages.dev",
+    ).split(",")
     if origin.strip()
 ]
 

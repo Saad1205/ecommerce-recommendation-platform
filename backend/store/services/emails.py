@@ -16,7 +16,9 @@ def send_welcome_email(user) -> bool:
         return False
 
     display_name = (getattr(user, "first_name", "") or user.username).strip()
-    frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    frontend_url = getattr(
+        settings, "FRONTEND_URL", "https://shopsmart-ai-9os.pages.dev"
+    ).rstrip("/")
     context = {
         "user": user,
         "username": display_name,
